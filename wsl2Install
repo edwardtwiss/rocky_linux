@@ -1,0 +1,62 @@
+sudo dnf update -y && sudo dnf config-manager --set-enabled crb && sudo dnf install epel-release -y && sudo dnf clean all && sudo dnf makecache && sudo dnf groupinstall "KDE Plasma Workspaces" -y && sudo dnf install sddm -y && sudo systemctl enable sddm && sudo systemctl set-default graphical.target && sudo tee /etc/wsl.conf > /dev/null <<EOF && [boot] systemd=true EOF
+
+Then: PowerShell wsl --shutdown; WSL startplasma-wayland
+
+sudo rm -f /etc/yum.repos.d/cuda-rhel9.repo && \
+sudo dnf config-manager --add-repo https://developer.download.nvidia.com/compute/cuda/repos/rhel9/x86_64/cuda-rhel9.repo && \
+curl -fsSL https://developer.download.nvidia.com/compute/cuda/repos/rhel9/x86_64/D42D0685.pub | sudo gpg --dearmor -o /etc/pki/rpm-gpg/RPM-GPG-KEY-NVIDIA-CUDA && \
+sudo sed -i 's/gpgcheck=1/gpgcheck=0/' /etc/yum.repos.d/cuda-rhel9.repo && \
+sudo dnf clean all && sudo dnf makecache && \
+sudo dnf install cuda-toolkit-12-6 -y --skip-broken && \
+echo 'export PATH=/usr/local/cuda-12.6/bin${PATH:+:${PATH}}' >> ~/.bashrc && \
+echo 'export LD_LIBRARY_PATH=/usr/local/cuda-12.6/lib64${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}' >> ~/.bashrc && \
+source ~/.bashrc
+
+sudo dnf reinstall plasma-workspace-wayland qt5-qtwayland plasma-wayland-protocols kwin-wayland -y && \
+sudo dnf install plasma-desktop plasma-systemmonitor plasma-nm plasma-pa pipewire pipewire-pulseaudio wireplumber xdg-desktop-portal-kde -y && \
+rm -rf ~/.cache/plasma* ~/.cache/kwin* ~/.cache/ksycoca* ~/.cache/kio* ~/.config/plasma* ~/.config/kwinrc && \
+mkdir -p ~/.config && \
+cat > ~/.config/plasma-workspace-env <<'EOF'
+export QT_QPA_PLATFORM=wayland
+export XDG_SESSION_TYPE=wayland
+export GDK_BACKEND=wayland
+export MOZ_ENABLE_WAYLAND=1
+export WAYLAND_DISPLAY=wayland-0
+EOF
+systemctl --user enable --now pipewire pipewire-pulse wireplumber
+
+Update your system (good practice before adding repos):
+textsudo dnf update -y
+
+Enable the CRB repository (required for EPEL dependencies on Rocky 9):
+textsudo dnf config-manager --set-enabled crb
+
+Install and enable EPEL:
+textsudo dnf install epel-release -y
+
+Clean DNF cache (refreshes metadata):
+textsudo dnf clean all
+sudo dnf makecache
+
+Install KDE Plasma (now the group will be available):
+textsudo dnf groupinstall "KDE Plasma Workspaces" -y
+
+This installs the full KDE Plasma desktop environment (~1-2 GB download). If you want a minimal version, use sudo dnf groupinstall "KDE Plasma Workspaces Minimal" -y instead.
+Accept any GPG key prompts with y.
+
+
+Install xrdp (for RDP access to the GUI):
+textsudo dnf install xrdp -y
+
+Start and enable services:
+
+For xrdp:
+textsudo systemctl enable xrdp
+sudo systemctl start xrdp
+
+KDE needs a display manager. Install and enable SDDM (KDE's default):
+textsudo dnf install sddm -y
+sudo systemctl enable sddm
+sudo systemctl set-default graphical.target
+
+Reboot WSL2: From PowerShell (Windows side), run wsl --shutdown, then relaunch Rocky.
